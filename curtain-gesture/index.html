@@ -48,7 +48,8 @@ let modelReady = false;
 let facingMode = 'user', perlinOff = 0, camTransform = { dx:0, dy:0, dw:0, dh:0 };
 
 // BGM
-const MUSIC = ['fuji-bgm.mp3'];
+const CDN = 'https://single-az-1251416377.cos.ap-guangzhou.myqcloud.com/vibe-motion';
+const MUSIC = [CDN + '/fuji-bgm.mp3'];
 let bgmIdx = 0, bgmStarted = false;
 
 // Hand tracking — only pinch
@@ -322,13 +323,13 @@ async function initHandLandmarker(){
     const {HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/+esm');
     try{
       landmarker=await HandLandmarker.createFromOptions(vision,{
-        baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2
+        baseOptions:{modelAssetPath:CDN+'/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2
       });
       console.log('HandLandmarker ready (GPU)');
     }catch(e){
       console.warn('GPU failed, trying CPU:',e);
       landmarker=await HandLandmarker.createFromOptions(vision,{
-        baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:2
+        baseOptions:{modelAssetPath:CDN+'/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:2
       });
       console.log('HandLandmarker ready (CPU)');
     }
@@ -393,7 +394,7 @@ async function startApp(){
   await initHandLandmarker();
 
   updateLoadingText('正在加载视频');
-  initCloth();loadVideo('fuji-landscape.mp4');
+  initCloth();loadVideo(CDN+'/fuji-landscape.mp4');
 
   bgmAudio.src=MUSIC[bgmIdx];bgmAudio.volume=0.35;
   bgmAudio.play().then(()=>{bgmStarted=true;}).catch(()=>{bgmStarted=false;});

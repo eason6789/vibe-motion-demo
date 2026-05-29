@@ -18,32 +18,31 @@ python3 -m http.server 8088
 
 ## 文件说明
 
-| 文件 | 说明 |
-|------|------|
-| `index.html` | 主页面（p5.js + GSAP + MediaPipe） |
-| `fuji-landscape.mp4` | 富士山横版视频 1366×768 |
-| `fuji-bgm.mp3` | 背景配乐 |
-| `hand_landmarker.task` | MediaPipe 手势识别模型 |
+| 文件 | 说明 | 位置 |
+|------|------|------|
+| `index.html` | 主页面（p5.js + GSAP + MediaPipe） | 本地 + 服务器 |
+| `fuji-landscape.mp4` | 富士山横版视频 1366×768 | COS CDN |
+| `fuji-bgm.mp3` | 背景配乐 | COS CDN |
+| `hand_landmarker.task` | MediaPipe 手势识别模型 | COS CDN |
+
+静态资源托管在腾讯云 COS：`https://single-az-1251416377.cos.ap-guangzhou.myqcloud.com/vibe-motion/`
 
 ## 部署
 
 ### 远端服务器
 
-```bash
-# 上传文件
-scp -r curtain-gesture/* root@119.29.178.222:/var/www/vibe-motion/
+静态资源（视频、配乐、模型）托管在 COS，服务器只需部署 `index.html`：
 
-# Nginx 配置
+```bash
+python3 deploy.py
+```
+
+Nginx 配置：
+```nginx
 location ^~ /vibe-motion/ {
     alias /var/www/vibe-motion/;
     index index.html;
 }
-```
-
-或使用 `deploy.py`（不提交到 git，含凭证）：
-
-```bash
-python3 deploy.py
 ```
 
 ### 访问
@@ -56,6 +55,31 @@ python3 deploy.py
 - **桌面端**：鼠标拖拽幕布，向上/向下快速甩动触发飞起/掉落动画
 - **移动端**：摄像头前捏合手势抓取幕布
 - **点击屏幕**：首次点击触发背景音乐（手机浏览器自动播放限制）
+
+## COS 资源更新
+
+凭证在服务器 `/www/server/music_gen/.env`，使用 `cos-python-sdk-v5` 上传：
+
+```python
+from qcloud_cos import CosConfig, CosS3Client
+
+config = CosConfig(
+    Region='ap-guangzhou',
+    SecretId=os.getenv('COS_SECRET_ID'),
+    SecretKey=os.getenv('COS_SECRET_KEY'),
+    Scheme='https'
+)
+client = CosS3Client(config)
+bucket = 'single-az-1251416377'
+
+client.upload_file(
+    Bucket=bucket,
+    Key='vibe-motion/filename.mp4',
+    LocalFilePath='curtain-gesture/filename.mp4',
+    ContentType='video/mp4',
+    ACL='public-read'
+)
+```
 
 ## 技术栈
 
