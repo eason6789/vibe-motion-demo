@@ -15,11 +15,11 @@
   .loader-text { color: rgba(255,255,255,0.6); font-size: 13px; letter-spacing: 2px; margin-bottom: 10px; }
   .loader-dots { display: flex; gap: 6px; }
   .loader-dots span { display: block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.35); }
-  #rotate-hint { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 100; text-align: center; pointer-events: none; }
+  #rotate-hint { visibility: hidden; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 100; text-align: center; pointer-events: none; }
   #rotate-hint .icon { font-size: 48px; animation: rotatePulse 2s ease-in-out infinite; }
   #rotate-hint .text { color: rgba(255,255,255,0.85); font-size: 15px; margin-top: 12px; letter-spacing: 0.5px; }
   @keyframes rotatePulse { 0%,100% { opacity: 0.4; transform: rotate(0deg); } 50% { opacity: 1; transform: rotate(90deg); } }
-  @media (min-width: 768px) { #rotate-hint { display: none !important; } }
+  @media (min-width: 768px) { #rotate-hint { visibility: hidden !important; } }
 </style>
 </head>
 <body>
@@ -232,11 +232,22 @@ function windowResized(){
   if(cloth){clothOriginalTopY=0;cloth.rebuild(0,0,window.innerWidth,window.innerHeight);clothFlyMode=null;}
   updateRotateHint();
 }
+let rotateHintTimer=null;
 function updateRotateHint(){
   let hint=document.getElementById('rotate-hint');
   let isPortrait=window.innerHeight>window.innerWidth;
   let isMobile=window.innerWidth<768;
-  hint.style.display=(isPortrait&&isMobile)?'block':'none';
+  if(isPortrait && isMobile){
+    if(rotateHintTimer)return; // already shown, never again
+    hint.style.visibility='visible';
+    gsap.fromTo(hint,{autoAlpha:0},{autoAlpha:1,duration:0.5});
+    rotateHintTimer=gsap.to(hint,{autoAlpha:0,duration:1.2,delay:4,ease:"power2.in",
+      onComplete:()=>{hint.style.visibility='hidden';}
+    });
+  }else{
+    if(rotateHintTimer){rotateHintTimer.kill();rotateHintTimer=null;}
+    hint.style.visibility='hidden';
+  }
 }
 updateRotateHint();
 
