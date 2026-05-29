@@ -329,11 +329,20 @@ async function initHandLandmarker(){
   try{
     const vision=await initVision();
     const {HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.17/+esm');
-    landmarker=await HandLandmarker.createFromOptions(vision,{
-      baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2
-    });
-    modelReady=true;console.log('HandLandmarker ready (GPU)');
-  }catch(e){modelReady=true;console.warn('HandLandmarker failed:',e);}
+    try{
+      landmarker=await HandLandmarker.createFromOptions(vision,{
+        baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2
+      });
+      console.log('HandLandmarker ready (GPU)');
+    }catch(e){
+      console.warn('GPU failed, trying CPU:',e);
+      landmarker=await HandLandmarker.createFromOptions(vision,{
+        baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:2
+      });
+      console.log('HandLandmarker ready (CPU)');
+    }
+    modelReady=true;
+  }catch(e){console.warn('HandLandmarker failed:',e);}
 }
 
 // ═══════════════════════════════════════════════
@@ -352,9 +361,12 @@ async function startCamera(){
 // ═══════════════════════════════════════════════
 // MEDIA
 // ═══════════════════════════════════════════════
+let _videoTimeout=null;
 function loadVideo(path){
   mediaType='video';mediaReady=false;mediaVideo.src=path;mediaVideo.load();
-  mediaVideo.oncanplay=()=>{mediaAspect=mediaVideo.videoWidth/mediaVideo.videoHeight;initCloth();mediaVideo.play().then(()=>{mediaReady=true;}).catch(e=>{mediaReady=true;});};
+  let startVideo=()=>{mediaAspect=mediaVideo.videoWidth/mediaVideo.videoHeight;initCloth();mediaVideo.play().then(()=>{mediaReady=true;}).catch(e=>{mediaReady=true;});};
+  mediaVideo.oncanplay=()=>{clearTimeout(_videoTimeout);startVideo();};
+  _videoTimeout=setTimeout(()=>{if(!mediaReady)startVideo();},10000);
 }
 function initCloth(){
   let sw=window.innerWidth, sh=window.innerHeight;
@@ -393,7 +405,7 @@ async function startApp(){
   initCloth();loadVideo('fuji-landscape.mp4');
 
   bgmAudio.src=MUSIC[bgmIdx];bgmAudio.volume=0.35;
-  bgmAudio.play().then(()=>{bgmStarted=true;}).catch(()=>{});
+  bgmAudio.play().then(()=>{bgmStarted=true;}).catch(()=>{bgmStarted=false;});
 
   waitForReady();
 }
@@ -409,6 +421,12 @@ function waitForReady(){
   }
 }
 startApp();
+function _tryStartBgm(){
+  if(bgmStarted)return;
+  bgmAudio.play().then(()=>{bgmStarted=true;}).catch(()=>{});
+}
+document.addEventListener('touchstart',_tryStartBgm,{once:true});
+document.addEventListener('click',_tryStartBgm,{once:true});
 </script>
 </body>
 </html>
