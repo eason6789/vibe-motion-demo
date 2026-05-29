@@ -9,11 +9,17 @@
   html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; }
   canvas { display: block; position: fixed; top: 0; left: 0; z-index: 1; }
   #loading-bar { display: none; position: fixed; left: 0; bottom: 0; height: 3px; z-index: 60; background: rgba(255,255,255,0.5); width: 0%; transition: width 0.3s; }
+  #rotate-hint { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 100; text-align: center; pointer-events: none; }
+  #rotate-hint .icon { font-size: 48px; animation: rotatePulse 2s ease-in-out infinite; }
+  #rotate-hint .text { color: rgba(255,255,255,0.85); font-size: 15px; margin-top: 12px; letter-spacing: 0.5px; }
+  @keyframes rotatePulse { 0%,100% { opacity: 0.4; transform: rotate(0deg); } 50% { opacity: 1; transform: rotate(90deg); } }
+  @media (min-width: 768px) { #rotate-hint { display: none !important; } }
 </style>
 </head>
 <body>
 
 <div id="loading-bar"></div>
+<div id="rotate-hint"><div class="icon">📱</div><div class="text">旋转手机获得最佳体验</div></div>
 
 <video id="camera-video" playsinline autoplay muted style="position:absolute;left:-9999px;top:0;width:320px;height:240px;opacity:0;pointer-events:none"></video>
 <video id="media-video" playsinline loop muted style="position:absolute;left:-9999px;top:0;width:320px;height:240px;opacity:0;pointer-events:none"></video>
@@ -31,7 +37,7 @@ let mediaReady = false, mediaType = null, mediaAspect = 1;
 let facingMode = 'user', perlinOff = 0, camTransform = { dx:0, dy:0, dw:0, dh:0 };
 
 // BGM
-const MUSIC = ['jazz_cafe.mp3', 'hiphop_chill.mp3', 'romantic_rock.mp3'];
+const MUSIC = ['fuji-bgm.mp3'];
 let bgmIdx = 0, bgmStarted = false;
 
 // Hand tracking — only pinch
@@ -141,10 +147,24 @@ function drawCam(){
 }
 function drawMedia(){
   if(!cloth)return;
-  let cx=cloth.x+cloth.w/2,cy=cloth.y+cloth.h/2,zw=cloth.w,zh=cloth.h;
   let ctx=drawingContext;ctx.save();
-  if(mediaType==='video'&&mediaReady&&mediaVideo.readyState>=2&&mediaVideo.videoWidth>0)try{ctx.drawImage(mediaVideo,cx-zw/2,cy-zh/2,zw,zh);}catch(e){}
-  else if(mediaType==='image'&&window._mediaImg)try{ctx.drawImage(window._mediaImg.canvas||window._mediaImg,cx-zw/2,cy-zh/2,zw,zh);}catch(e){}
+  if(mediaType==='video'&&mediaReady&&mediaVideo.readyState>=2&&mediaVideo.videoWidth>0){
+    let vw=mediaVideo.videoWidth,vh=mediaVideo.videoHeight;
+    let cw=cloth.w,ch=cloth.h;
+    let scale=Math.max(cw/vw,ch/vh);
+    let dw=vw*scale,dh=vh*scale;
+    let dx=cloth.x+(cw-dw)/2,dy=cloth.y+(ch-dh)/2;
+    try{ctx.drawImage(mediaVideo,dx,dy,dw,dh);}catch(e){}
+  }
+  else if(mediaType==='image'&&window._mediaImg){
+    let img=window._mediaImg.canvas||window._mediaImg;
+    let vw=img.width,vh=img.height;
+    let cw=cloth.w,ch=cloth.h;
+    let scale=Math.max(cw/vw,ch/vh);
+    let dw=vw*scale,dh=vh*scale;
+    let dx=cloth.x+(cw-dw)/2,dy=cloth.y+(ch-dh)/2;
+    try{ctx.drawImage(img,dx,dy,dw,dh);}catch(e){}
+  }
   ctx.restore();
 }
 function clipCloth(){
@@ -179,7 +199,15 @@ function drawBoundary(){
 function windowResized(){
   resizeCanvas(window.innerWidth,window.innerHeight);
   if(cloth){clothOriginalTopY=0;cloth.rebuild(0,0,window.innerWidth,window.innerHeight);clothFlyMode=null;}
+  updateRotateHint();
 }
+function updateRotateHint(){
+  let hint=document.getElementById('rotate-hint');
+  let isPortrait=window.innerHeight>window.innerWidth;
+  let isMobile=window.innerWidth<768;
+  hint.style.display=(isPortrait&&isMobile)?'block':'none';
+}
+updateRotateHint();
 
 // ═══════════════════════════════════════════════
 // HAND DETECTION — non-blocking
@@ -294,15 +322,9 @@ function initCloth(){
 }
 
 // ═══════════════════════════════════════════════
-// BGM — rotate 3 songs
+// BGM — loop single track
 // ═══════════════════════════════════════════════
-function nextBgm(){
-  bgmAudio.pause();
-  bgmIdx=(bgmIdx+1)%MUSIC.length;
-  bgmAudio.src=MUSIC[bgmIdx];bgmAudio.load();
-  if(bgmStarted)bgmAudio.play().catch(()=>{});
-}
-bgmAudio.addEventListener('ended',nextBgm);
+bgmAudio.loop = true;
 
 // ═══════════════════════════════════════════════
 // MOUSE / TOUCH FALLBACK
@@ -322,7 +344,7 @@ async function startApp(){
   loadingBar.style.display='block';loadingBar.style.width='30%';
   await startCamera();loadingBar.style.width='50%';
   initHandLandmarker();loadingBar.style.width='80%';
-  initCloth();loadVideo('video2.mov');
+  initCloth();loadVideo('fuji-landscape.mp4');
   bgmAudio.src=MUSIC[bgmIdx];bgmAudio.volume=0.35;
   bgmAudio.play().then(()=>{bgmStarted=true;}).catch(()=>{});
   loadingBar.style.width='100%';
