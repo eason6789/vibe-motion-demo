@@ -15,11 +15,10 @@
   .loader-text { color: rgba(255,255,255,0.6); font-size: 13px; letter-spacing: 2px; margin-bottom: 10px; }
   .loader-dots { display: flex; gap: 6px; }
   .loader-dots span { display: block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.35); }
-  #rotate-hint { visibility: hidden; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 100; text-align: center; pointer-events: none; }
-  #rotate-hint .icon { font-size: 48px; animation: rotatePulse 2s ease-in-out infinite; }
-  #rotate-hint .text { color: rgba(255,255,255,0.85); font-size: 15px; margin-top: 12px; letter-spacing: 0.5px; }
-  @keyframes rotatePulse { 0%,100% { opacity: 0.4; transform: rotate(0deg); } 50% { opacity: 1; transform: rotate(90deg); } }
-  @media (min-width: 768px) { #rotate-hint { visibility: hidden !important; } }
+  #tap-hint { visibility: hidden; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 100; text-align: center; pointer-events: auto; cursor: pointer; }
+  #tap-hint .icon { font-size: 42px; animation: tapPulse 1.8s ease-in-out infinite; }
+  #tap-hint .text { color: rgba(255,255,255,0.75); font-size: 15px; margin-top: 10px; letter-spacing: 1px; }
+  @keyframes tapPulse { 0%,100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
 </style>
 </head>
 <body>
@@ -29,7 +28,7 @@
   <div class="loader-text">正在准备</div>
   <div class="loader-dots"><span></span><span></span><span></span></div>
 </div>
-<div id="rotate-hint"><div class="icon">📱</div><div class="text">旋转手机获得最佳体验</div></div>
+<div id="tap-hint"><div class="icon">🎵</div><div class="text">点击屏幕播放音乐</div></div>
 
 <video id="camera-video" playsinline autoplay muted style="position:absolute;left:-9999px;top:0;width:320px;height:240px;opacity:0;pointer-events:none"></video>
 <video id="media-video" playsinline loop muted style="position:absolute;left:-9999px;top:0;width:320px;height:240px;opacity:0;pointer-events:none"></video>
@@ -75,7 +74,7 @@ function updateLoadingText(txt) {
 function finishLoading() {
   const overlay = document.getElementById('loading-overlay');
   gsap.to(overlay, { autoAlpha: 0, duration: 0.9, delay: 0.4, ease: "power3.inOut",
-    onComplete: () => { overlay.remove(); loadingDone = true; }
+    onComplete: () => { overlay.remove(); loadingDone = true; if(!bgmStarted)showTapHint(); }
   });
 }
 (function initLoadingAnim() {
@@ -230,26 +229,18 @@ function drawBoundary(){
 function windowResized(){
   resizeCanvas(window.innerWidth,window.innerHeight);
   if(cloth){clothOriginalTopY=0;cloth.rebuild(0,0,window.innerWidth,window.innerHeight);clothFlyMode=null;}
-  updateRotateHint();
 }
-let rotateHintTimer=null;
-function updateRotateHint(){
-  let hint=document.getElementById('rotate-hint');
-  let isPortrait=window.innerHeight>window.innerWidth;
-  let isMobile=window.innerWidth<768;
-  if(isPortrait && isMobile){
-    if(rotateHintTimer)return; // already shown, never again
-    hint.style.visibility='visible';
-    gsap.fromTo(hint,{autoAlpha:0},{autoAlpha:1,duration:0.5});
-    rotateHintTimer=gsap.to(hint,{autoAlpha:0,duration:1.2,delay:4,ease:"power2.in",
-      onComplete:()=>{hint.style.visibility='hidden';}
-    });
-  }else{
-    if(rotateHintTimer){rotateHintTimer.kill();rotateHintTimer=null;}
-    hint.style.visibility='hidden';
-  }
+function showTapHint(){
+  let hint=document.getElementById('tap-hint');
+  hint.style.visibility='visible';
+  gsap.fromTo(hint,{autoAlpha:0},{autoAlpha:1,duration:0.6,ease:"power2.out"});
 }
-updateRotateHint();
+function hideTapHint(){
+  let hint=document.getElementById('tap-hint');
+  gsap.to(hint,{autoAlpha:0,duration:0.5,ease:"power2.in",
+    onComplete:()=>{hint.style.visibility='hidden';}
+  });
+}
 
 // ═══════════════════════════════════════════════
 // HAND DETECTION — non-blocking
@@ -423,7 +414,7 @@ function waitForReady(){
 startApp();
 function _tryStartBgm(){
   if(bgmStarted)return;
-  bgmAudio.play().then(()=>{bgmStarted=true;}).catch(()=>{});
+  bgmAudio.play().then(()=>{bgmStarted=true;hideTapHint();}).catch(()=>{});
 }
 document.addEventListener('touchstart',_tryStartBgm,{once:true});
 document.addEventListener('click',_tryStartBgm,{once:true});
