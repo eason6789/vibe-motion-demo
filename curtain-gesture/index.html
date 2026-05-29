@@ -45,6 +45,7 @@
 let cloth, clothFlyMode = null, flyTargetYs, flyOriginalYs, clothOriginalTopY;
 let cameraReady = false, cameraDrawFailed = false, cameraErrorMsg = '';
 let mediaReady = false, mediaType = null, mediaAspect = 1;
+let modelReady = false;
 let facingMode = 'user', perlinOff = 0, camTransform = { dx:0, dy:0, dw:0, dh:0 };
 
 // BGM
@@ -320,8 +321,8 @@ async function initHandLandmarker(){
     landmarker=await HandLandmarker.createFromOptions(vision,{
       baseOptions:{modelAssetPath:'hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2
     });
-    console.log('HandLandmarker ready (GPU)');
-  }catch(e){console.warn('HandLandmarker failed:',e);}
+    modelReady=true;console.log('HandLandmarker ready (GPU)');
+  }catch(e){modelReady=true;console.warn('HandLandmarker failed:',e);}
 }
 
 // ═══════════════════════════════════════════════
@@ -342,7 +343,7 @@ async function startCamera(){
 // ═══════════════════════════════════════════════
 function loadVideo(path){
   mediaType='video';mediaReady=false;mediaVideo.src=path;mediaVideo.load();
-  mediaVideo.onloadedmetadata=()=>{mediaAspect=mediaVideo.videoWidth/mediaVideo.videoHeight;initCloth();mediaVideo.play().then(()=>{mediaReady=true;}).catch(e=>{mediaReady=true;});};
+  mediaVideo.oncanplay=()=>{mediaAspect=mediaVideo.videoWidth/mediaVideo.videoHeight;initCloth();mediaVideo.play().then(()=>{mediaReady=true;}).catch(e=>{mediaReady=true;});};
 }
 function initCloth(){
   let sw=window.innerWidth, sh=window.innerHeight;
@@ -375,7 +376,7 @@ async function startApp(){
   await startCamera();
 
   updateLoadingText('正在加载模型');
-  initHandLandmarker();
+  await initHandLandmarker();
 
   updateLoadingText('正在加载视频');
   initCloth();loadVideo('fuji-landscape.mp4');
@@ -387,7 +388,8 @@ async function startApp(){
 }
 
 function waitForReady(){
-  let ok = mediaReady && (cameraReady || cameraErrorMsg !== '');
+  let camOk = cameraReady || cameraErrorMsg !== '';
+  let ok = mediaReady && modelReady && camOk;
   if(ok){
     updateLoadingText('准备就绪');
     finishLoading();
